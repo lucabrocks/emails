@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>E-Mail Anonymisierer – Prompt Generator (V5)</title>
+
+  <style>
+    /* =====================================================
+       THEME / DESIGN (wie V4)
+    ===================================================== */
+    :root{
+      --brand: #001D3B;
+      --bg: #f9f9f9;
+      --field: #ffffff;
+      --field-border: #d7dbe2;
+      --muted: #f0f0f0;
+
+      --success: #2e7d32;
+      --success-bg: rgba(46, 125, 50, 0.10);
+
+      --danger: #b00020;
+      --danger-bg: rgba(176, 0, 32, 0.08);
+    }
+
+    body{
+      font-family: Arial, sans-serif;
+      margin: 30px;
+      background-color: var(--bg);
+      color: var(--brand);
+    }
+
+    h1{
+      text-align: center;
+      margin-bottom: 20px;
+      color: var(--brand);
+    }
+
+    /* =====================================================
+       BASIC LAYOUT HELPERS
+    ===================================================== */
+    .field{ margin-bottom: 15px; }
+
+    label{
+      display: block;
+      font-weight: bold;
+      margin: 0 0 8px 2px;
+      color: var(--brand);
+    }
+
+    .row{
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hint{
+      font-size: 12px;
+      opacity: 0.85;
+      margin-top: 6px;
+      margin-left: 2px;
+    }
+
+    .spacer{ height: 6px; }
+
+    /* =====================================================
+       INPUTS (textarea + select)
+    ===================================================== */
+    textarea, select{
+      width: 100%;
+      box-sizing: border-box;
+      color: var(--brand);
+      background: var(--field);
+      border: 2px solid var(--field-border);
+      border-radius: 10px;
+      outline: none;
+      font-size: 14px;
+    }
+
+    textarea{
+      min-height: 180px;
+      padding: 10px;
+      resize: vertical;
+    }
+
+    select{
+      padding: 10px;
+      cursor: pointer;
+    }
+
+    textarea:focus, select:focus{
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(0, 29, 59, 0.12);
+    }
+
+    /* =====================================================
+       CHECKBOX
+    ===================================================== */
+    .checkbox-wrap{
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      user-select: none;
+      margin-top: 5px;
+      margin-bottom: 10px;
+    }
+
+    .checkbox-wrap input{
+      width: 18px;
+      height: 18px;
+      accent-color: var(--brand);
+      cursor: pointer;
+    }
+
+    .checkbox-wrap span{
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* =====================================================
+       BUTTONS
+    ===================================================== */
+    .btn{
+      padding: 12px 20px;
+      font-size: 16px;
+      cursor: pointer;
+      border-radius: 10px;
+      border: none;
+      transition: filter 0.12s ease, transform 0.02s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary{
+      background: var(--brand);
+      color: #fff;
+    }
+    .btn-primary:hover{ filter: brightness(1.05); }
+    .btn-primary:active{ filter: brightness(0.95); transform: translateY(1px); }
+
+    .btn-secondary{
+      background: #fff;
+      color: var(--brand);
+      border: 2px solid var(--field-border);
+    }
+    .btn-secondary:hover{ filter: brightness(0.99); }
+    .btn-secondary:active{ filter: brightness(0.97); transform: translateY(1px); }
+
+    .btn-danger{
+      background: #fff;
+      color: var(--danger);
+      border: 2px solid rgba(176, 0, 32, 0.25);
+    }
+    .btn-danger:hover{ filter: brightness(0.99); }
+    .btn-danger:active{ filter: brightness(0.97); transform: translateY(1px); }
+
+    .btn-small{
+      padding: 8px 12px;
+      font-size: 13px;
+      border-radius: 10px;
+    }
+
+    /* =====================================================
+       COPY STATUS (grünes Häkchen + Text)
+    ===================================================== */
+    .copy-status{
+      display: none; /* per JS */
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 2px solid rgba(46, 125, 50, 0.35);
+      background: var(--success-bg);
+      color: var(--success);
+      font-weight: bold;
+      line-height: 1;
+    }
+
+    .checkmark{
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--success);
+      font-size: 14px;
+    }
+
+    /* =====================================================
+       OUTPUT / MESSAGE
+    ===================================================== */
+    #outputPrompt{
+      background-color: var(--muted);
+      min-height: 220px;
+    }
+
+    #message{
+      margin-top: 12px;
+      font-weight: bold;
+      color: var(--brand);
+      min-height: 22px;
+    }
+
+    /* =====================================================
+       REPLY AREA
+    ===================================================== */
+    .reply-area{
+      display: none;
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 2px dashed rgba(0, 29, 59, 0.25);
+      background: rgba(255,255,255,0.6);
+    }
+
+    /* =====================================================
+       PREVIEW (Details)
+    ===================================================== */
+    details.preview{
+      border: 2px solid rgba(0, 29, 59, 0.12);
+      border-radius: 12px;
+      background: rgba(255,255,255,0.6);
+      padding: 10px 12px;
+    }
+
+    details.preview summary{
+      cursor: pointer;
+      font-weight: bold;
+      color: var(--brand);
+      user-select: none;
+      margin-left: 2px;
+    }
+
+    .preview-grid{
+      margin-top: 12px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .preview-ta{
+      min-height: 120px;
+      background: #fff;
+    }
+
+    /* =====================================================
+       HISTORY
+    ===================================================== */
+    .history-wrap{
+      margin-top: 12px;
+      border: 2px solid rgba(0, 29, 59, 0.12);
+      border-radius: 12px;
+      background: rgba(255,255,255,0.6);
+      padding: 12px;
+    }
+
+    .history-header{
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .history-title{
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    .history-list{
+      display: grid;
+      gap: 10px;
+    }
+
+    .history-item{
+      border: 2px solid rgba(0, 29, 59, 0.10);
+      border-radius: 12px;
+      background: #fff;
+      padding: 10px;
+    }
+
+    .history-meta{
+      font-size: 12px;
+      opacity: 0.85;
+      margin-bottom: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip{
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 29, 59, 0.15);
+      background: rgba(0, 29, 59, 0.03);
+      white-space: nowrap;
+    }
+
+    .history-actions{
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .history-empty{
+      font-size: 13px;
+      opacity: 0.85;
+      padding: 6px 2px;
+    }
+
+    /* =====================================================
+       FOOTER
+    ===================================================== */
+    footer{
+      margin-top: 25px;
+      text-align: center;
+      color: var(--brand);
+      font-size: 13px;
+      opacity: 0.85;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>E-Mail Anonymisierer</h1>
+
+  <!-- Controls Row -->
+  <div class="field">
+    <div class="row" style="width: 100%;">
+      <div style="flex: 1; min-width: 320px;">
+        <label for="styleSelect">Ton / Stil</label>
+        <select id="styleSelect">
+          <option value="professional">professionell und direkt (E-Mail extern &amp; intern)</option>
+          <option value="teams">sehr kurz und direkt (interne Teams-Nachricht)</option>
+        </select>
+      </div>
+
+      <div style="flex: 1; min-width: 320px;">
+        <label for="anonSelect">Anonymisierung-Stufe</label>
+        <select id="anonSelect">
+          <option value="minimal">Minimal</option>
+          <option value="standard" selected>Standard</option>
+          <option value="strict">Streng</option>
+        </select>
+      </div>
+    </div>
+    <div class="hint">Shortcut: <b>Strg + Enter</b> erzeugt &amp; kopiert den Prompt (wie Button).</div>
+  </div>
+
+  <!-- Original -->
+  <div class="field">
+    <label for="emailInput">E-Mail (Original)</label>
+    <textarea id="emailInput" placeholder="Hier deine rohe E-Mail einfügen (mit echten Namen, Firmen, Zahlen usw.)"></textarea>
+  </div>
+
+  <!-- Reply Toggle + Area -->
+  <div class="field">
+    <div class="checkbox-wrap">
+      <input type="checkbox" id="replyToggle" />
+      <span id="replyToggleLabel">Auf E-Mail antworten</span>
+    </div>
+
+    <div id="replyArea" class="reply-area">
+      <label for="replyEmailInput">E-Mail, auf die du antworten möchtest</label>
+      <textarea id="replyEmailInput" placeholder="Hier die E-Mail einfügen, auf die du antworten möchtest"></textarea>
+      <div class="hint">Hinweis: Dieser Bereich wird nur für den Prompt als Kontext genutzt. Inhalt wird ebenfalls anonymisiert.</div>
+    </div>
+  </div>
+
+  <!-- Buttons + Status -->
+  <div class="field">
+    <div class="row">
+      <button id="generateBtn" class="btn btn-primary">Prompt generieren &amp; kopieren</button>
+
+      <div id="copyStatus" class="copy-status" aria-live="polite">
+        <span class="checkmark">✓</span>
+        <span>Prompt erfolgreich kopiert</span>
+      </div>
+
+      <button id="resetBtn" class="btn btn-secondary" type="button">Prompt zurücksetzen</button>
+    </div>
+  </div>
+
+  <!-- Output -->
+  <div class="field">
+    <textarea id="outputPrompt" readonly placeholder="Hier erscheint der fertige Prompt für ChatGPT"></textarea>
+  </div>
+
+  <!-- Message -->
+  <div id="message"></div>
+
+  <!-- Preview -->
+  <div class="field">
+    <details id="previewDetails" class="preview">
+      <summary>Anonymisierung-Vorschau (aufklappen)</summary>
+
+      <div class="preview-grid">
+        <div>
+          <label for="previewOriginal">Anonymisierte Vorschau – Original</label>
+          <textarea id="previewOriginal" class="preview-ta" readonly placeholder="Wird nach dem Generieren angezeigt (oder beim Tippen aktualisiert)."></textarea>
+        </div>
+
+        <div id="previewContextWrap" style="display:none;">
+          <label for="previewContext">Anonymisierte Vorschau – Kontext</label>
+          <textarea id="previewContext" class="preview-ta" readonly placeholder="Wird angezeigt, wenn Kontext aktiv ist."></textarea>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <!-- History -->
+  <div class="field">
+    <div class="history-wrap">
+      <div class="history-header">
+        <div class="history-title">Verlauf (letzte 5 Prompts)</div>
+        <button id="clearHistoryBtn" class="btn btn-danger btn-small" type="button">Verlauf leeren</button>
+      </div>
+
+      <div id="historyList" class="history-list"></div>
+      <div id="historyEmpty" class="history-empty" style="display:none;">Noch kein Verlauf vorhanden.</div>
+    </div>
+  </div>
+
+  <footer>© 2026 E-Mail Anonymisierer</footer>
+
+  <script>
+    /* =====================================================
+       V5 LocalStorage Keys (robust, wie gewünscht)
+    ===================================================== */
+    const LS_KEYS = {
+      style:        "pg_v5_style",
+      anonLevel:    "pg_v5_anon_level",
+      replyEnabled: "pg_v5_reply_enabled",
+      emailOrig:    "pg_v5_email_original",
+      emailCtx:     "pg_v5_email_context",
+      output:       "pg_v5_output",
+      history:      "pg_v5_history"
+    };
+
+    /* =====================================================
+       DEFAULTS (wenn kein LocalStorage vorhanden)
+    ===================================================== */
+    const DEFAULTS = {
+      style: "professional",
+      anonLevel: "standard",
+      replyEnabled: false
+    };
+
+    /* =====================================================
+       ELEMENTS
+    ===================================================== */
+    const styleSelect      = document.getElementById("styleSelect");
+    const anonSelect       = document.getElementById("anonSelect");
+    const replyToggle      = document.getElementById("replyToggle");
+    const replyToggleLabel = document.getElementById("replyToggleLabel");
+    const emailInput       = document.getElementById("emailInput");
+    const replyEmailInput  = document.getElementById("replyEmailInput");
+    const outputPrompt     = document.getElementById("outputPrompt");
+    const generateBtn      = document.getElementById("generateBtn");
+    const resetBtn         = document.getElementById("resetBtn");
+    const messageEl        = document.getElementById("message");
+    const replyArea        = document.getElementById("replyArea");
+    const copyStatus       = document.getElementById("copyStatus");
+
+    const previewOriginal      = document.getElementById("previewOriginal");
+    const previewContextWrap   = document.getElementById("previewContextWrap");
+    const previewContext       = document.getElementById("previewContext");
+
+    const historyListEl    = document.getElementById("historyList");
+    const historyEmptyEl   = document.getElementById("historyEmpty");
+    const clearHistoryBtn  = document.getElementById("clearHistoryBtn");
+
+    /* =====================================================
+       STATE (in-memory)
+    ===================================================== */
+    let history = []; // array of { id, ts, style, anon, hasContext, prompt }
+
+    /* =====================================================
+       HELPERS: Date / Time
+       Format: DD.MM.YYYY HH:MM (de-DE)
+    ===================================================== */
+    function formatTimestamp(dateObj){
+      try{
+        return new Intl.DateTimeFormat("de-DE", {
+          day: "2-digit", month: "2-digit", year: "numeric",
+          hour: "2-digit", minute: "2-digit"
+        }).format(dateObj);
+      }catch(e){
+        // Fallback
+        const d = dateObj;
+        const dd = String(d.getDate()).padStart(2,"0");
+        const mm = String(d.getMonth()+1).padStart(2,"0");
+        const yyyy = d.getFullYear();
+        const hh = String(d.getHours()).padStart(2,"0");
+        const mi = String(d.getMinutes()).padStart(2,"0");
+        return `${dd}.${mm}.${yyyy} ${hh}:${mi}`;
+      }
+    }
+
+    function labelStyle(style){
+      return style === "teams" ? "Teams" : "Professional";
+    }
+
+    function labelAnon(level){
+      if(level === "minimal") return "Minimal";
+      if(level === "strict") return "Streng";
+      return "Standard";
+    }
+
+    /* =====================================================
+       UI: Reply area show/hide
+    ===================================================== */
+    function updateReplyVisibility(){
+      const enabled = replyToggle.checked;
+      replyArea.style.display = enabled ? "block" : "none";
+      previewContextWrap.style.display = enabled ? "block" : "none";
+    }
+
+    replyToggle.addEventListener("change", () => {
+      updateReplyVisibility();
+      scheduleSaveState();
+      schedulePreviewUpdate();
+    });
+
+    replyToggleLabel.addEventListener("click", () => {
+      replyToggle.checked = !replyToggle.checked;
+      updateReplyVisibility();
+      scheduleSaveState();
+      schedulePreviewUpdate();
+    });
+
+    /* =====================================================
+       MESSAGE + COPY STATUS
+    ===================================================== */
+    function showMessage(text, ms){
+      messageEl.textContent = text;
+      if(ms && ms > 0){
+        setTimeout(() => { messageEl.textContent = ""; }, ms);
+      }
+    }
+
+    let copyStatusTimer = null;
+    function showCopyStatus(ms){
+      copyStatus.style.display = "inline-flex";
+      if(copyStatusTimer) clearTimeout(copyStatusTimer);
+      copyStatusTimer = setTimeout(() => {
+        copyStatus.style.display = "none";
+      }, ms);
+    }
+    function hideCopyStatus(){
+      if(copyStatusTimer) clearTimeout(copyStatusTimer);
+      copyStatus.style.display = "none";
+    }
+
+    /* =====================================================
+       CLIPBOARD
+    ===================================================== */
+    async function copyToClipboard(text){
+      try{
+        await navigator.clipboard.writeText(text);
+        return true;
+      }catch(err){
+        return false;
+      }
+    }
+
+    /* =====================================================
+       DEBOUNCE for saveState + preview updates
+    ===================================================== */
+    function debounce(fn, wait){
+      let t = null;
+      return function(...args){
+        if(t) clearTimeout(t);
+        t = setTimeout(() => fn.apply(this, args), wait);
+      };
+    }
+
+    const scheduleSaveState = debounce(saveState, 350);
+    const schedulePreviewUpdate = debounce(updatePreview, 250);
+
+    /* =====================================================
+       LOCAL STORAGE: save/load
+    ===================================================== */
+    function saveState(){
+      try{
+        localStorage.setItem(LS_KEYS.style, styleSelect.value);
+        localStorage.setItem(LS_KEYS.anonLevel, anonSelect.value);
+        localStorage.setItem(LS_KEYS.replyEnabled, String(replyToggle.checked));
+        localStorage.setItem(LS_KEYS.emailOrig, emailInput.value || "");
+        localStorage.setItem(LS_KEYS.emailCtx, replyEmailInput.value || "");
+        // output optional
+        localStorage.setItem(LS_KEYS.output, outputPrompt.value || "");
+        // history
+        localStorage.setItem(LS_KEYS.history, JSON.stringify(history));
+      }catch(e){
+        // Wenn Storage blockiert ist, ignorieren (App läuft trotzdem)
+      }
+    }
+
+    function loadState(){
+      let style = localStorage.getItem(LS_KEYS.style);
+      let anon  = localStorage.getItem(LS_KEYS.anonLevel);
+      let reply = localStorage.getItem(LS_KEYS.replyEnabled);
+
+      styleSelect.value = style || DEFAULTS.style;
+      anonSelect.value  = anon  || DEFAULTS.anonLevel;
+
+      const replyEnabled = (reply === "true") ? true : (reply === "false" ? false : DEFAULTS.replyEnabled);
+      replyToggle.checked = replyEnabled;
+
+      const orig = localStorage.getItem(LS_KEYS.emailOrig);
+      const ctx  = localStorage.getItem(LS_KEYS.emailCtx);
+      const out  = localStorage.getItem(LS_KEYS.output);
+
+      if(orig !== null) emailInput.value = orig;
+      if(ctx !== null) replyEmailInput.value = ctx;
+      if(out !== null) outputPrompt.value = out;
+
+      // history
+      const histRaw = localStorage.getItem(LS_KEYS.history);
+      if(histRaw){
+        try{
+          const parsed = JSON.parse(histRaw);
+          if(Array.isArray(parsed)) history = parsed.slice(0, 5);
+        }catch(e){
+          history = [];
+        }
+      }
+
+      updateReplyVisibility();
+      renderHistory();
+      updatePreview(); // initial preview based on existing fields
+    }
+
+    function clearLocalStorageAll(){
+      try{
+        Object.values(LS_KEYS).forEach(k => localStorage.removeItem(k));
+      }catch(e){}
+    }
+
+    /* =====================================================
+       RESET (UI + Storage)
+    ===================================================== */
+    function resetAll(){
+      styleSelect.value = DEFAULTS.style;
+      anonSelect.value  = DEFAULTS.anonLevel;
+      replyToggle.checked = DEFAULTS.replyEnabled;
+      updateReplyVisibility();
+
+      emailInput.value = "";
+      replyEmailInput.value = "";
+      outputPrompt.value = "";
+
+      previewOriginal.value = "";
+      previewContext.value = "";
+
+      messageEl.textContent = "";
+      hideCopyStatus();
+
+      history = [];
+      renderHistory();
+
+      clearLocalStorageAll();
+    }
+
+    resetBtn.addEventListener("click", resetAll);
+
+    /* =====================================================
+       HISTORY (last 5)
+       item shape: { id, ts, style, anon, hasContext, prompt }
+    ===================================================== */
+    function addToHistory(promptText, meta){
+      const entry = {
+        id: String(Date.now()) + "_" + Math.random().toString(16).slice(2),
+        ts: meta.ts,
+        style: meta.style,
+        anon: meta.anon,
+        hasContext: meta.hasContext,
+        prompt: promptText
+      };
+
+      // newest first
+      history.unshift(entry);
+      // keep max 5
+      history = history.slice(0, 5);
+
+      renderHistory();
+      saveState();
+    }
+
+    function deleteHistoryItem(id){
+      history = history.filter(h => h.id !== id);
+      renderHistory();
+      saveState();
+    }
+
+    async function copyHistoryItem(promptText){
+      const ok = await copyToClipboard(promptText);
+      if(ok){
+        showMessage("✅ Prompt wurde kopiert", 2000);
+        showCopyStatus(4500);
+      }else{
+        showMessage("⚠️ Konnte nicht kopieren (Browser-Rechte prüfen)", 4000);
+      }
+    }
+
+    function restoreHistoryItem(promptText){
+      outputPrompt.value = promptText;
+      showMessage("✅ Prompt aus Verlauf wiederhergestellt", 2000);
+      hideCopyStatus();
+      scheduleSaveState();
+    }
+
+    function renderHistory(){
+      historyListEl.innerHTML = "";
+
+      if(!history || history.length === 0){
+        historyEmptyEl.style.display = "block";
+        return;
+      }
+      historyEmptyEl.style.display = "none";
+
+      history.forEach(item => {
+        const wrap = document.createElement("div");
+        wrap.className = "history-item";
+
+        const meta = document.createElement("div");
+        meta.className = "history-meta";
+
+        const chip1 = document.createElement("span");
+        chip1.className = "chip";
+        chip1.textContent = item.ts;
+
+        const chip2 = document.createElement("span");
+        chip2.className = "chip";
+        chip2.textContent = "Stil: " + labelStyle(item.style);
+
+        const chip3 = document.createElement("span");
+        chip3.className = "chip";
+        chip3.textContent = "Anonymisierung: " + labelAnon(item.anon);
+
+        const chip4 = document.createElement("span");
+        chip4.className = "chip";
+        chip4.textContent = "Kontext: " + (item.hasContext ? "ja" : "nein");
+
+        meta.appendChild(chip1);
+        meta.appendChild(chip2);
+        meta.appendChild(chip3);
+        meta.appendChild(chip4);
+
+        const actions = document.createElement("div");
+        actions.className = "history-actions";
+
+        const btnRestore = document.createElement("button");
+        btnRestore.className = "btn btn-secondary btn-small";
+        btnRestore.type = "button";
+        btnRestore.textContent = "Wiederherstellen";
+        btnRestore.addEventListener("click", () => restoreHistoryItem(item.prompt));
+
+        const btnCopy = document.createElement("button");
+        btnCopy.className = "btn btn-primary btn-small";
+        btnCopy.type = "button";
+        btnCopy.textContent = "Kopieren";
+        btnCopy.addEventListener("click", () => copyHistoryItem(item.prompt));
+
+        const btnDelete = document.createElement("button");
+        btnDelete.className = "btn btn-danger btn-small";
+        btnDelete.type = "button";
+        btnDelete.textContent = "Löschen";
+        btnDelete.addEventListener("click", () => deleteHistoryItem(item.id));
+
+        actions.appendChild(btnRestore);
+        actions.appendChild(btnCopy);
+        actions.appendChild(btnDelete);
+
+        wrap.appendChild(meta);
+        wrap.appendChild(actions);
+
+        historyListEl.appendChild(wrap);
+      });
+    }
+
+    clearHistoryBtn.addEventListener("click", () => {
+      history = [];
+      renderHistory();
+      saveState();
+      showMessage("✅ Verlauf wurde geleert", 2000);
+      hideCopyStatus();
+    });
+
+    /* =====================================================
+       ANONYMIZATION
+       Implementiere anonymizeText(text, level)
+       Levels:
+         - minimal: Personen, Email, Telefon, IDs, IBAN/BIC/Konto, Geld, Jahreszahlen-Schutz
+         - standard: entspricht V4 (zusätzlich: Zahlen ab 4, Firmen, URLs, PLZ/Ort, Adresse, etc.)
+         - strict: zusätzlich: Domains ohne http, Dateinamen, Referenzen, aggressivere Adressmuster
+       Hinweis: lieber weniger false positives -> vorsichtig bei "Begriff in Anführungszeichen"
+    ===================================================== */
+    function anonymizeText(input, level){
+      let text = input || "";
+      const lvl = level || "standard";
+
+      /* -----------------------------------------------------
+         0) Jahreszahlen schützen (1900-2099), damit nicht [[ZAHL]]
+      ----------------------------------------------------- */
+      text = text.replace(/\b(19|20)\d{2}\b/g, (m) => "§§JAHR_" + m + "§§");
+
+      /* -----------------------------------------------------
+         1) Personen (Anrede/Signatur) – wie V3/V4
+      ----------------------------------------------------- */
+      // 1A Begrüßung + Herr/Frau + Nachname
+      text = text.replace(
+        /\b(Moin|Servus|Hallo|Hi|Hey|Guten Tag|Guten Morgen|Guten Abend|Liebe|Lieber)\s+(Herr|Frau)\s+([A-ZÄÖÜ][a-zäöüß-]+)(,?)/g,
+        (_, greeting, title, lastName, comma) => greeting + " " + title + " [[NACHNAME]]" + (comma || "")
+      );
+
+      // 1B Begrüßung + Vorname (optional Nachname) – Herr/Frau ausgeschlossen
+      text = text.replace(
+        /\b(Moin|Servus|Hallo|Hi|Hey|Guten Tag|Guten Morgen|Guten Abend|Liebe|Lieber)\s+(?!Herr\b|Frau\b)([A-ZÄÖÜ][a-zäöüß-]+)(?:\s+([A-ZÄÖÜ][a-zäöüß-]+))?(,?)/g,
+        (_, greeting, first, last, comma) => last
+          ? greeting + " [[VORNAME]] [[NACHNAME]]" + (comma || "")
+          : greeting + " [[VORNAME]]" + (comma || "")
+      );
+
+      // 1C Formelle Anreden
+      text = text.replace(/\bSehr geehrter Herr\s+[A-ZÄÖÜ][a-zäöüß-]+\b/g, "Sehr geehrter Herr [[NACHNAME]]");
+      text = text.replace(/\bSehr geehrte Frau\s+[A-ZÄÖÜ][a-zäöüß-]+\b/g, "Sehr geehrte Frau [[NACHNAME]]");
+
+      // 1D Kurzanreden im Fließtext
+      text = text.replace(/\bHerr\s+[A-ZÄÖÜ][a-zäöüß-]+\b/g, "Herr [[NACHNAME]]");
+      text = text.replace(/\bFrau\s+[A-ZÄÖÜ][a-zäöüß-]+\b/g, "Frau [[NACHNAME]]");
+
+      // 1E Signatur: Grußformel + Name nächste Zeile
+      text = text.replace(
+        /^(.*(?:Viele Grüße|Viele Grüsse|Beste Grüße|Beste Grüsse|Freundliche Grüße|Freundliche Grüsse|Mit freundlichen Grüßen|Mit freundlichen Gruessen|Herzliche Grüße|Herzliche Grüsse|Liebe Grüße|Liebe Gruesse|Grüße|Gruesse|VG|MfG)\s*)\r?\n\s*([A-ZÄÖÜ][a-zäöüß-]+)(?:\s+([A-ZÄÖÜ][a-zäöüß-]+))?\s*$/gmi,
+        (_, closingLine, first, last) => last ? closingLine + "\n[[VORNAME]] [[NACHNAME]]" : closingLine + "\n[[PERSON]]"
+      );
+
+      // 1F Signatur: Grußformel + Name gleiche Zeile
+      text = text.replace(
+        /\b(Viele Grüße|Viele Grüsse|Beste Grüße|Beste Grüsse|Freundliche Grüße|Freundliche Grüsse|Mit freundlichen Grüßen|Mit freundlichen Gruessen|Herzliche Grüße|Herzliche Grüsse|Liebe Grüße|Liebe Gruesse|Grüße|Gruesse|VG|MfG)\s+([A-ZÄÖÜ][a-zäöüß-]+)(?:\s+([A-ZÄÖÜ][a-zäöüß-]+))?\b/g,
+        (_, closing, first, last) => last ? closing + " [[VORNAME]] [[NACHNAME]]" : closing + " [[PERSON]]"
+      );
+
+      /* -----------------------------------------------------
+         2) E-Mail / Telefon / IDs / Geld / IBAN/BIC/Konto
+         -> Diese sind in ALLEN Levels enthalten (Minimal/Standard/Streng)
+      ----------------------------------------------------- */
+      // E-Mail
+      text = text.replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[[EMAIL]]");
+
+      // Telefon (mind. 7 Ziffern)
+      text = text.replace(
+        /\b(?:\+?\d{1,3}[\s\-\/]?)?(?:\(?\d{2,5}\)?[\s\-\/]?){1,3}\d{3,8}\b/g,
+        (match) => {
+          const digitsOnly = match.replace(/\D/g, "");
+          return (digitsOnly.length < 7) ? match : "[[TELEFON]]";
+        }
+      );
+
+      // IDs / Ticket / Vorgang / Case + Kunden-/Projektnummer
+      text = text.replace(/Kundennummer\s*[:\-]?\s*[A-Z0-9\-]+/gi, "Kundennummer [[KUNDENNUMMER]]");
+      text = text.replace(/Projektnummer\s*[:\-]?\s*[A-Z0-9\-]+/gi, "Projektnummer [[PROJEKTNUMMER]]");
+      text = text.replace(/\b(ID|Ticket|Vorgang|Case)\s*[:#]?\s*[A-Z0-9\-]{4,}\b/gi, "[[ID]]");
+
+      // Geldbeträge
+      const numberMoney = "\\d{1,3}(?:[\\.\\s]\\d{3})*(?:,\\d+)?|\\d+(?:,\\d+)?";
+      const moneyRegex = new RegExp(
+        "(?:€\\s*(?:" + numberMoney + ")|(?:" + numberMoney + ")\\s*€|\\b(?:EUR|Euro)\\b\\s*(?:" + numberMoney + ")|(?:" + numberMoney + ")\\s*\\b(?:EUR|Euro)\\b)",
+        "gi"
+      );
+      text = text.replace(moneyRegex, "[[BETRAG]]");
+
+      // IBAN (sehr grob, praxisnah)
+      text = text.replace(/\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}\s?[A-Z0-9]{0,4}\b/g, (match) => {
+        const compact = match.replace(/\s+/g, "");
+        if (compact.length < 15 || compact.length > 34) return match;
+        return "[[IBAN]]";
+      });
+
+      // BIC / SWIFT
+      text = text.replace(/\b[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?\b/g, "[[BIC]]");
+
+      // Kontonummer / Bankverbindung
+      text = text.replace(/\b(Kontonummer|Konto-Nr\.?|Kto\.?-?Nr\.?)\s*[:\-]?\s*\d{4,20}\b/gi, "$1 [[KONTO]]");
+      text = text.replace(/\b(Bankverbindung|Bankkonto)\s*[:\-]?\s*[A-Z0-9\s\-\/]{6,}\b/gi, "[[KONTODATEN]]");
+
+      /* -----------------------------------------------------
+         MINIMAL: stoppt hier (außer Jahres-restore am Ende)
+         -> keine Firmen, keine Zahlen, keine Adresse/PLZ/URL
+      ----------------------------------------------------- */
+      if(lvl === "minimal"){
+        text = text.replace(/§§JAHR_(\d{4})§§/g, "$1");
+        return text;
+      }
+
+      /* -----------------------------------------------------
+         3) Standard (V4) – Firmen, Zahlen>=4, URLs mit http/www, PLZ/Ort, Adresse
+      ----------------------------------------------------- */
+      // Firmen / Rechtsformen
+      const legalForms =
+        "(GmbH\\s*&\\s*Co\\.\\s*KG|GmbH\\s*Co\\.\\s*KG|GmbH|UG\\s*\\(haftungsbeschränkt\\)|UG|AG|KG|OHG|GbR|Gbr|e\\.K\\.|e\\.V\\.|SE|Ltd\\.|Inc\\.)";
+
+      // "Firma XYZ"
+      text = text.replace(/\bFirma\s+[A-ZÄÖÜ][A-Za-zäöüß0-9&.\- ]+\b/g, "Firma [[FIRMA]]");
+
+      // "bei/von/an/..." + "XYZ GmbH"
+      const companyAfterWord = new RegExp(
+        "\\b(bei|von|an|mit|für|gegenüber|zum|zur)\\s+([A-ZÄÖÜ][A-Za-zäöüß0-9&.\\- ]{1,60}\\s+" + legalForms + ")\\b",
+        "g"
+      );
+      text = text.replace(companyAfterWord, (_, preposition) => preposition + " [[FIRMA]]");
+
+      // Kunde/Kundin + Firma
+      const customerCompany = new RegExp(
+        "\\b(unser\\s+Kunde|unsere\\s+Kundin|Kunde|Kundin)\\s+([A-ZÄÖÜ][A-Za-zäöüß0-9&.\\- ]{1,60}\\s+" + legalForms + ")\\b",
+        "gi"
+      );
+      text = text.replace(customerCompany, (_, prefix) => prefix + " [[UNTERNEHMEN]]");
+
+      // generisch: "XYZ GmbH"
+      const companyWithForm = new RegExp(
+        "\\b([A-ZÄÖÜ][A-Za-zäöüß0-9&.\\- ]{1,60}\\s+" + legalForms + ")\\b",
+        "g"
+      );
+      text = text.replace(companyWithForm, "[[FIRMA]]");
+
+      // Zahlen ab 4 Stellen
+      text = text.replace(/\b\d{4,}\b/g, "[[ZAHL]]");
+
+      // URLs (nur eindeutig: http(s) / www)
+      text = text.replace(/\bhttps?:\/\/[^\s)]+/gi, "[[URL]]");
+      text = text.replace(/\bwww\.[^\s)]+/gi, "[[URL]]");
+
+      // PLZ + Ort (deutsch, 5-stellig)
+      text = text.replace(/\b\d{5}\s+[A-ZÄÖÜ][A-Za-zÄÖÜäöüß\-]+(?:\s+[A-ZÄÖÜ][A-Za-zÄÖÜäöüß\-]+){0,2}\b/g, "[[PLZ_ORT]]");
+
+      // Straße + Hausnummer (moderate Standard-Regel)
+      const streetTypes = "(straße|str\\.|weg|allee|platz|ring|gasse|damm|ufer|chaussee|steig|pfad|promenade|markt|hain|berg|hang)";
+      text = text.replace(
+        new RegExp(
+          "\\b([A-ZÄÖÜ][A-Za-zÄÖÜäöüß\\-]+(?:\\s+[A-ZÄÖÜa-zäöüß\\-]+){0,4}\\s+" + streetTypes + ")\\s+\\d{1,4}[a-zA-Z]?\\b",
+          "gi"
+        ),
+        "[[ADRESSE]]"
+      );
+
+      /* -----------------------------------------------------
+         4) Streng: zusätzlich zu Standard
+         - URLs/Domains IMMER ersetzen (auch ohne http/www)
+         - Dateinamen (Angebot_123.pdf) -> [[DATEI]]
+         - Referenzen (ABC-1234, PO-123456, RE-2025-000123) -> [[REFERENZ]]
+         - aggressivere Hausnummern/Adressmuster
+         - optional: Begriffe in Anführungszeichen -> [[BEGRIFF]] (sehr vorsichtig)
+      ----------------------------------------------------- */
+      if(lvl === "strict"){
+        // 4A) Domains ohne http/www (praxisnah, eher konservativ)
+        // Ersetzt z.B. example.com, firma.de, sub.domain.co.uk
+        // WICHTIG: Vermeidet einfache "a.b" über Mindestlänge & TLD 2-24
+        text = text.replace(/\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,24})\b/gi, "[[URL]]");
+
+        // 4B) Dateinamen/Anhänge (PDF, DOCX, XLSX, PNG, JPG, ZIP, etc.)
+        // z.B. Angebot_123.pdf, Rechnung-2025-01.xlsx
+        text = text.replace(/\b[\wÄÖÜäöüß][\wÄÖÜäöüß\- ]{0,60}\.(pdf|docx?|xlsx?|pptx?|png|jpe?g|gif|zip|rar|7z|csv|txt)\b/gi, "[[DATEI]]");
+
+        // 4C) Referenzen / interne Kürzel
+        // Beispiele:
+        // - ABC-1234 (mind. 2 Buchstaben + "-" + mind. 3 Ziffern)
+        // - PO-123456
+        // - RE-2025-000123
+        // - INV_12345 (optional Unterstrich)
+        text = text.replace(/\b[A-Z]{2,10}[_-]\d{3,}\b/g, "[[REFERENZ]]");
+        text = text.replace(/\b[A-Z]{2,10}-\d{2,4}-\d{3,}\b/g, "[[REFERENZ]]"); // z.B. RE-2025-000123
+
+        // 4D) Aggressivere Adresse: "Nr. 12", "Hausnr 5", "Hausnummer 8"
+        text = text.replace(/\b(Hausnummer|Hausnr\.?|Hnr\.?|Nr\.?)\s*\d{1,4}[a-zA-Z]?\b/gi, "$1 [[ZAHL]]");
+
+        // 4E) Optional: "Codename" in Anführungszeichen -> [[BEGRIFF]]
+        // Nur wenn es wie ein eindeutiger Projekt-/Produktbegriff aussieht:
+        // - mind. 3 Zeichen
+        // - enthält mindestens einen Großbuchstaben ODER Ziffer (typisch für Codenames)
+        // - vermeidet sehr kurze/alltägliche Wörter
+        text = text.replace(/"([^"\n]{3,40})"/g, (full, inner) => {
+          const trimmed = inner.trim();
+          if(!trimmed) return full;
+          // "Sichererkennung": mind. ein Digit oder ein Camel/Uppercase im Wort
+          const looksLikeCode = /[0-9]/.test(trimmed) || /[A-ZÄÖÜ]/.test(trimmed);
+          // Vermeide Sätze / zu viele Leerzeichen
+          const tooManySpaces = (trimmed.split(/\s+/).length > 4);
+          if(looksLikeCode && !tooManySpaces){
+            return "\"[[BEGRIFF]]\"";
+          }
+          return full;
+        });
+      }
+
+      /* -----------------------------------------------------
+         9) Jahreszahlen wiederherstellen
+      ----------------------------------------------------- */
+      text = text.replace(/§§JAHR_(\d{4})§§/g, "$1");
+      return text;
+    }
+
+    /* =====================================================
+       PREVIEW (Anonymisierung-Vorschau)
+       - Aktualisiert beim Tippen (debounced)
+       - Und beim Generieren garantiert
+    ===================================================== */
+    function updatePreview(){
+      const lvl = anonSelect.value;
+      const orig = emailInput.value || "";
+      const ctx  = replyEmailInput.value || "";
+      const useCtx = replyToggle.checked;
+
+      // Nur sinnvoll, wenn überhaupt etwas drin ist
+      if(orig.trim().length === 0){
+        previewOriginal.value = "";
+      }else{
+        previewOriginal.value = anonymizeText(orig, lvl);
+      }
+
+      if(useCtx){
+        previewContextWrap.style.display = "block";
+        previewContext.value = (ctx.trim().length === 0) ? "" : anonymizeText(ctx, lvl);
+      }else{
+        previewContextWrap.style.display = "none";
+        previewContext.value = "";
+      }
+    }
+
+    /* =====================================================
+       PROMPT BUILD
+       - Immer Deutsch
+       - Immer: Betreff + Nachrichtentext
+       - Teams: kurz, keine Schlussfloskeln, aber kurze Begrüßung (nicht zu förmlich)
+    ===================================================== */
+    function buildPrompt(anonymOriginal, anonymContext, styleMode){
+      const baseRules =
+`Überarbeite die folgende Nachricht sprachlich, stilistisch und orthografisch.
+
+Vorgaben (immer strikt einhalten):
+- Verbessere Rechtschreibung und Grammatik
+- Optimiere Stil und Lesbarkeit
+- Behalte den inhaltlichen Sinn vollständig bei
+- Nutze alle Platzhalter (z. B. [[VORNAME]], [[NACHNAME]], [[PERSON]], [[FIRMA]], [[UNTERNEHMEN]], [[BETRAG]], [[ZAHL]], [[TELEFON]], [[EMAIL]], [[KUNDENNUMMER]], [[PROJEKTNUMMER]], [[ID]], [[ADRESSE]], [[PLZ_ORT]], [[IBAN]], [[BIC]], [[KONTO]], [[KONTODATEN]], [[URL]], [[DATEI]], [[REFERENZ]], [[BEGRIFF]]) unverändert
+- Ersetze keine Platzhalter durch eigene Namen oder Daten
+- Erfinde keine Fakten, Daten, Nummern oder Details
+- Antworte ausschließlich mit der finalen Nachricht
+- Ausgabeformat IMMER:
+  Betreff: <kurzer Betreff>
+  <Nachrichtentext>`;
+
+      let styleRules = "";
+      if(styleMode === "teams"){
+        styleRules =
+`
+Ton / Stil:
+- Sehr kurz und direkt, wie eine interne Teams-Nachricht
+- Keine klassischen Floskeln oder formellen E-Mail-Schlusssätze wie „Viele Grüße“, „Mit freundlichen Grüßen“ usw.
+- Nutze aber eine kurze, lockere Begrüßung passend zum Kontext, z. B. „Hallo [[VORNAME]]“, „Hi [[VORNAME]]“ oder „Guten Tag [[VORNAME]]“ (oder [[NACHNAME]] wenn das besser passt)
+- Keine übermäßig formelle Anrede wie „Sehr geehrte Damen und Herren“
+- Du/Sie am Kontext orientieren (falls Kontext vorhanden). Wenn unklar, entscheide dich passend zum Entwurf.`;
+      }else{
+        styleRules =
+`
+Ton / Stil:
+- Professionell, klar und direkt (E-Mail extern & intern)
+- Saubere E-Mail-Struktur (Anrede + Text + Grußformel + Signatur), sofern im Entwurf sinnvoll
+- Du/Sie soll sich am Entwurf und/oder Kontext orientieren; wenn unklar, lieber „Sie“.`;
+      }
+
+      if(anonymContext && anonymContext.trim().length > 0){
+        return `${baseRules}${styleRules}
+
+Kontext-E-Mail:
+${anonymContext}
+
+Mein Entwurf:
+${anonymOriginal}
+
+Wichtig:
+- Formuliere eine passende Antwort auf die Kontext-E-Mail.
+- Richte Tonalität (Du/Sie, Stil, Wortwahl) am Kontext aus.
+- Behalte den Inhalt meines Entwurfs bei, aber mache ihn logisch stimmig als Antwort.
+- Wenn offensichtlich etwas Kleines fehlt (z. B. kurzer Bezug), darfst du minimal glätten – aber keine neuen Fakten erfinden.`;
+      }
+
+      return `${baseRules}${styleRules}
+
+Mein Entwurf:
+${anonymOriginal}`;
+    }
+
+    /* =====================================================
+       GENERATE (Button + Shortcut)
+       - anonymisiert je nach Level
+       - aktualisiert Preview
+       - setzt Output
+       - kopiert
+       - schreibt in History (max 5)
+    ===================================================== */
+    async function generatePromptAndCopy(){
+      hideCopyStatus();
+
+      const rawOriginal = emailInput.value || "";
+      const rawContext  = replyEmailInput.value || "";
+      const useReply    = replyToggle.checked;
+
+      if(rawOriginal.trim().length === 0){
+        outputPrompt.value = "";
+        showMessage("⚠️ Bitte zuerst eine E-Mail (Original) einfügen", 3500);
+        updatePreview();
+        return;
+      }
+
+      const lvl = anonSelect.value;
+      const styleMode = styleSelect.value;
+
+      const anonymOriginal = anonymizeText(rawOriginal, lvl);
+      const anonymContext  = (useReply && rawContext.trim().length > 0) ? anonymizeText(rawContext, lvl) : "";
+
+      // Preview aktualisieren (garantiert beim Generieren)
+      updatePreview();
+
+      const prompt = buildPrompt(anonymOriginal, anonymContext, styleMode);
+
+      outputPrompt.value = prompt;
+
+      const ok = await copyToClipboard(prompt);
+      if(ok){
+        showMessage("✅ Prompt wurde kopiert", 2000);
+        showCopyStatus(4500);
+
+        // History-Meta
+        const meta = {
+          ts: formatTimestamp(new Date()),
+          style: styleMode,
+          anon: lvl,
+          hasContext: !!(useReply && rawContext.trim().length > 0)
+        };
+
+        addToHistory(prompt, meta);
+      }else{
+        showMessage("⚠️ Konnte nicht kopieren (Browser-Rechte prüfen)", 4000);
+      }
+
+      saveState();
+    }
+
+    generateBtn.addEventListener("click", generatePromptAndCopy);
+
+    /* =====================================================
+       KEYBOARD SHORTCUT: Ctrl + Enter
+       - funktioniert auch wenn Cursor in Textareas ist
+    ===================================================== */
+    document.addEventListener("keydown", (e) => {
+      // Strg + Enter
+      if(e.ctrlKey && e.key === "Enter"){
+        e.preventDefault();
+        generatePromptAndCopy();
+      }
+    });
+
+    /* =====================================================
+       INPUT LISTENERS for autosave + preview update
+    ===================================================== */
+    styleSelect.addEventListener("change", () => {
+      scheduleSaveState();
+      schedulePreviewUpdate();
+    });
+
+    anonSelect.addEventListener("change", () => {
+      scheduleSaveState();
+      schedulePreviewUpdate();
+    });
+
+    emailInput.addEventListener("input", () => {
+      scheduleSaveState();
+      schedulePreviewUpdate();
+    });
+
+    replyEmailInput.addEventListener("input", () => {
+      scheduleSaveState();
+      schedulePreviewUpdate();
+    });
+
+    /* =====================================================
+       Output changes (optional) – meist durch Generieren, aber falls du manuell kopierst
+    ===================================================== */
+    outputPrompt.addEventListener("input", () => {
+      scheduleSaveState();
+    });
+
+    /* =====================================================
+       INIT
+    ===================================================== */
+    (function init(){
+      // Default selections
+      styleSelect.value = DEFAULTS.style;
+      anonSelect.value  = DEFAULTS.anonLevel;
+      replyToggle.checked = DEFAULTS.replyEnabled;
+
+      // Attempt load from storage
+      loadState();
+      updateReplyVisibility();
+      renderHistory();
+      updatePreview();
+    })();
+  </script>
+</body>
+</html>
