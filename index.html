@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>E-Mail Anonymisierer – Prompt Generator (V5)</title>
+  <title>E-Mail Anonymisierer – Prompt Generator (V5.1)</title>
 
   <style>
     /* =====================================================
@@ -92,6 +92,130 @@
     textarea:focus, select:focus{
       border-color: var(--brand);
       box-shadow: 0 0 0 3px rgba(0, 29, 59, 0.12);
+    }
+
+    /* =====================================================
+       SEGMENT TOGGLE (E-Mail vs Stichpunkte)
+    ===================================================== */
+    .segment{
+      display: inline-flex;
+      gap: 0;
+      border: 2px solid var(--field-border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .seg-btn{
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--brand);
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.12s ease, filter 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .seg-btn + .seg-btn{
+      border-left: 2px solid var(--field-border);
+    }
+
+    .seg-btn[aria-pressed="true"]{
+      background: rgba(0, 29, 59, 0.08);
+    }
+
+    .seg-btn:hover{ filter: brightness(0.98); }
+    .seg-btn:active{ filter: brightness(0.95); }
+
+    /* =====================================================
+       INFO ICON + TOOLTIP (NEU)
+       - "I" oben links am Feld (Label-Zeile)
+    ===================================================== */
+    .label-row{
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 8px 2px; /* ersetzt label-margin, weil hier label steht */
+    }
+
+    .label-row label{
+      margin: 0; /* wird durch .label-row geregelt */
+    }
+
+    .info-wrap{
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .info-btn{
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: 2px solid rgba(0, 29, 59, 0.25);
+      background: #fff;
+      color: var(--brand);
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 13px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: filter 0.12s ease, border-color 0.12s ease;
+      padding: 0;
+    }
+
+    .info-btn:hover{
+      filter: brightness(0.98);
+      border-color: rgba(0, 29, 59, 0.35);
+    }
+
+    .info-btn:active{
+      filter: brightness(0.95);
+    }
+
+    .tooltip{
+      display: none;
+      position: absolute;
+      top: 28px;
+      left: 0;
+      width: min(520px, calc(100vw - 80px));
+      background: #fff;
+      border: 2px solid rgba(0, 29, 59, 0.14);
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+      padding: 12px 12px;
+      z-index: 50;
+      color: var(--brand);
+    }
+
+    .tooltip.open{ display: block; }
+
+    .tooltip-title{
+      font-weight: bold;
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+
+    .tooltip-text{
+      font-size: 12px;
+      line-height: 1.35;
+      opacity: 0.95;
+      margin: 0;
+      white-space: normal;
+    }
+
+    .tooltip-text ul{
+      margin: 8px 0 0 18px;
+      padding: 0;
+    }
+
+    .tooltip-text li{
+      margin: 4px 0;
     }
 
     /* =====================================================
@@ -351,10 +475,53 @@
     <div class="hint">Shortcut: <b>Strg + Enter</b> erzeugt &amp; kopiert den Prompt (wie Button).</div>
   </div>
 
-  <!-- Original -->
-  <div class="field">
-    <label for="emailInput">E-Mail (Original)</label>
+  <!-- Input Mode Toggle -->
+  <div class="field" id="inputModeField">
+    <!-- Label + Info Icon (oben links am Feld) -->
+    <div class="label-row">
+      <label>Input-Modus</label>
+
+      <div class="info-wrap">
+        <button id="inputModeInfoBtn" class="info-btn" type="button" aria-label="Informationen zum Input-Modus" aria-expanded="false">I</button>
+
+        <div id="inputModeTooltip" class="tooltip" role="dialog" aria-label="Info Input-Modus">
+          <div class="tooltip-title">So nutzt du den Input-Modus</div>
+          <div class="tooltip-text">
+            <p style="margin:0;">
+              Du hast zwei Möglichkeiten, wie du Inhalte eingibst:
+            </p>
+            <ul>
+              <li><b>E-Mail (Original)</b> (Standard): Du fügst eine bestehende E-Mail ein. Der Generator anonymisiert sie und erstellt daraus den Prompt zum Überarbeiten/Antworten.</li>
+              <li><b>Stichpunkte hinzufügen</b> (optional): Du fügst nur Stichpunkte ein. Daraus wird (nach Anonymisierung) eine vollständige, stimmige Nachricht erstellt – ohne neue Fakten zu erfinden.</li>
+            </ul>
+            <p style="margin:8px 0 0 0;">
+              Tipp: Nutze <b>Stichpunkte</b>, wenn du schnell eine professionelle E-Mail aus Infos bauen willst (z. B. Themen, Zahlen, gewünschte Aktion).
+              Nutze <b>E-Mail (Original)</b>, wenn du bereits einen Entwurf hast und ihn nur sauber überarbeiten lassen möchtest.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="segment" role="group" aria-label="Input-Modus">
+        <button id="modeEmailBtn" class="seg-btn" type="button" aria-pressed="true">E-Mail (Original)</button>
+        <button id="modeBulletsBtn" class="seg-btn" type="button" aria-pressed="false">Stichpunkte hinzufügen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Original Email Input (default) -->
+  <div class="field" id="emailOriginalField">
+    <label for="emailInput" id="emailInputLabel">E-Mail (Original)</label>
     <textarea id="emailInput" placeholder="Hier deine rohe E-Mail einfügen (mit echten Namen, Firmen, Zahlen usw.)"></textarea>
+  </div>
+
+  <!-- Bullet Points Input (alternative) -->
+  <div class="field" id="bulletsField" style="display:none;">
+    <label for="bulletsInput">Stichpunkte (Input)</label>
+    <textarea id="bulletsInput" placeholder="- Thema / Anliegen&#10;- Wichtige Infos (Zahlen, Termine, IDs etc.)&#10;- Gewünschte Aktion / Frage&#10;- Optional: Ton / Besonderheiten"></textarea>
+    <div class="hint">Aus diesen Stichpunkten wird (nach Anonymisierung) eine vollständige, stimmige Nachricht erstellt – ohne neue Fakten zu erfinden.</div>
   </div>
 
   <!-- Reply Toggle + Area -->
@@ -400,7 +567,7 @@
 
       <div class="preview-grid">
         <div>
-          <label for="previewOriginal">Anonymisierte Vorschau – Original</label>
+          <label for="previewOriginal" id="previewOriginalLabel">Anonymisierte Vorschau – Original</label>
           <textarea id="previewOriginal" class="preview-ta" readonly placeholder="Wird nach dem Generieren angezeigt (oder beim Tippen aktualisiert)."></textarea>
         </div>
 
@@ -429,25 +596,28 @@
 
   <script>
     /* =====================================================
-       V5 LocalStorage Keys (robust, wie gewünscht)
+       V5.1 LocalStorage Keys (robust)
     ===================================================== */
     const LS_KEYS = {
       style:        "pg_v5_style",
       anonLevel:    "pg_v5_anon_level",
       replyEnabled: "pg_v5_reply_enabled",
+      inputMode:    "pg_v5_input_mode",         // "email" | "bullets"
       emailOrig:    "pg_v5_email_original",
+      bullets:      "pg_v5_bullets",
       emailCtx:     "pg_v5_email_context",
       output:       "pg_v5_output",
       history:      "pg_v5_history"
     };
 
     /* =====================================================
-       DEFAULTS (wenn kein LocalStorage vorhanden)
+       DEFAULTS
     ===================================================== */
     const DEFAULTS = {
       style: "professional",
       anonLevel: "standard",
-      replyEnabled: false
+      replyEnabled: false,
+      inputMode: "email"
     };
 
     /* =====================================================
@@ -457,8 +627,17 @@
     const anonSelect       = document.getElementById("anonSelect");
     const replyToggle      = document.getElementById("replyToggle");
     const replyToggleLabel = document.getElementById("replyToggleLabel");
+
+    const modeEmailBtn     = document.getElementById("modeEmailBtn");
+    const modeBulletsBtn   = document.getElementById("modeBulletsBtn");
+
+    const emailOriginalField = document.getElementById("emailOriginalField");
+    const bulletsField       = document.getElementById("bulletsField");
+
     const emailInput       = document.getElementById("emailInput");
+    const bulletsInput     = document.getElementById("bulletsInput");
     const replyEmailInput  = document.getElementById("replyEmailInput");
+
     const outputPrompt     = document.getElementById("outputPrompt");
     const generateBtn      = document.getElementById("generateBtn");
     const resetBtn         = document.getElementById("resetBtn");
@@ -466,6 +645,7 @@
     const replyArea        = document.getElementById("replyArea");
     const copyStatus       = document.getElementById("copyStatus");
 
+    const previewOriginalLabel = document.getElementById("previewOriginalLabel");
     const previewOriginal      = document.getElementById("previewOriginal");
     const previewContextWrap   = document.getElementById("previewContextWrap");
     const previewContext       = document.getElementById("previewContext");
@@ -474,14 +654,18 @@
     const historyEmptyEl   = document.getElementById("historyEmpty");
     const clearHistoryBtn  = document.getElementById("clearHistoryBtn");
 
+    /* Info tooltip elements (NEU) */
+    const inputModeInfoBtn  = document.getElementById("inputModeInfoBtn");
+    const inputModeTooltip  = document.getElementById("inputModeTooltip");
+
     /* =====================================================
        STATE (in-memory)
     ===================================================== */
-    let history = []; // array of { id, ts, style, anon, hasContext, prompt }
+    let history = []; // array of { id, ts, style, anon, hasContext, mode, prompt }
+    let inputMode = DEFAULTS.inputMode; // "email" | "bullets"
 
     /* =====================================================
        HELPERS: Date / Time
-       Format: DD.MM.YYYY HH:MM (de-DE)
     ===================================================== */
     function formatTimestamp(dateObj){
       try{
@@ -490,7 +674,6 @@
           hour: "2-digit", minute: "2-digit"
         }).format(dateObj);
       }catch(e){
-        // Fallback
         const d = dateObj;
         const dd = String(d.getDate()).padStart(2,"0");
         const mm = String(d.getMonth()+1).padStart(2,"0");
@@ -509,6 +692,10 @@
       if(level === "minimal") return "Minimal";
       if(level === "strict") return "Streng";
       return "Standard";
+    }
+
+    function labelMode(mode){
+      return mode === "bullets" ? "Stichpunkte" : "E-Mail";
     }
 
     /* =====================================================
@@ -531,6 +718,68 @@
       updateReplyVisibility();
       scheduleSaveState();
       schedulePreviewUpdate();
+    });
+
+    /* =====================================================
+       UI: Input mode toggle
+    ===================================================== */
+    function setInputMode(mode){
+      inputMode = (mode === "bullets") ? "bullets" : "email";
+
+      modeEmailBtn.setAttribute("aria-pressed", inputMode === "email" ? "true" : "false");
+      modeBulletsBtn.setAttribute("aria-pressed", inputMode === "bullets" ? "true" : "false");
+
+      emailOriginalField.style.display = inputMode === "email" ? "block" : "none";
+      bulletsField.style.display       = inputMode === "bullets" ? "block" : "none";
+
+      previewOriginalLabel.textContent =
+        inputMode === "bullets"
+          ? "Anonymisierte Vorschau – Stichpunkte"
+          : "Anonymisierte Vorschau – Original";
+
+      scheduleSaveState();
+      schedulePreviewUpdate();
+    }
+
+    modeEmailBtn.addEventListener("click", () => setInputMode("email"));
+    modeBulletsBtn.addEventListener("click", () => setInputMode("bullets"));
+
+    /* =====================================================
+       INFO TOOLTIP (NEU)
+       - Klick auf "I" öffnet/schließt
+       - Klick außerhalb oder ESC schließt
+    ===================================================== */
+    function openTooltip(){
+      inputModeTooltip.classList.add("open");
+      inputModeInfoBtn.setAttribute("aria-expanded", "true");
+    }
+
+    function closeTooltip(){
+      inputModeTooltip.classList.remove("open");
+      inputModeInfoBtn.setAttribute("aria-expanded", "false");
+    }
+
+    function toggleTooltip(){
+      if(inputModeTooltip.classList.contains("open")) closeTooltip();
+      else openTooltip();
+    }
+
+    inputModeInfoBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleTooltip();
+    });
+
+    // Klick innerhalb Tooltip soll nicht schließen
+    inputModeTooltip.addEventListener("click", (e) => e.stopPropagation());
+
+    // Klick außerhalb schließt
+    document.addEventListener("click", () => closeTooltip());
+
+    // ESC schließt
+    document.addEventListener("keydown", (e) => {
+      if(e.key === "Escape"){
+        closeTooltip();
+      }
     });
 
     /* =====================================================
@@ -590,21 +839,22 @@
         localStorage.setItem(LS_KEYS.style, styleSelect.value);
         localStorage.setItem(LS_KEYS.anonLevel, anonSelect.value);
         localStorage.setItem(LS_KEYS.replyEnabled, String(replyToggle.checked));
+        localStorage.setItem(LS_KEYS.inputMode, inputMode);
+
         localStorage.setItem(LS_KEYS.emailOrig, emailInput.value || "");
+        localStorage.setItem(LS_KEYS.bullets, bulletsInput.value || "");
         localStorage.setItem(LS_KEYS.emailCtx, replyEmailInput.value || "");
-        // output optional
+
         localStorage.setItem(LS_KEYS.output, outputPrompt.value || "");
-        // history
         localStorage.setItem(LS_KEYS.history, JSON.stringify(history));
-      }catch(e){
-        // Wenn Storage blockiert ist, ignorieren (App läuft trotzdem)
-      }
+      }catch(e){}
     }
 
     function loadState(){
       let style = localStorage.getItem(LS_KEYS.style);
       let anon  = localStorage.getItem(LS_KEYS.anonLevel);
       let reply = localStorage.getItem(LS_KEYS.replyEnabled);
+      let mode  = localStorage.getItem(LS_KEYS.inputMode);
 
       styleSelect.value = style || DEFAULTS.style;
       anonSelect.value  = anon  || DEFAULTS.anonLevel;
@@ -612,15 +862,18 @@
       const replyEnabled = (reply === "true") ? true : (reply === "false" ? false : DEFAULTS.replyEnabled);
       replyToggle.checked = replyEnabled;
 
+      inputMode = (mode === "bullets" || mode === "email") ? mode : DEFAULTS.inputMode;
+
       const orig = localStorage.getItem(LS_KEYS.emailOrig);
+      const bullets = localStorage.getItem(LS_KEYS.bullets);
       const ctx  = localStorage.getItem(LS_KEYS.emailCtx);
       const out  = localStorage.getItem(LS_KEYS.output);
 
       if(orig !== null) emailInput.value = orig;
+      if(bullets !== null) bulletsInput.value = bullets;
       if(ctx !== null) replyEmailInput.value = ctx;
       if(out !== null) outputPrompt.value = out;
 
-      // history
       const histRaw = localStorage.getItem(LS_KEYS.history);
       if(histRaw){
         try{
@@ -631,9 +884,10 @@
         }
       }
 
+      setInputMode(inputMode);
       updateReplyVisibility();
       renderHistory();
-      updatePreview(); // initial preview based on existing fields
+      updatePreview();
     }
 
     function clearLocalStorageAll(){
@@ -649,9 +903,9 @@
       styleSelect.value = DEFAULTS.style;
       anonSelect.value  = DEFAULTS.anonLevel;
       replyToggle.checked = DEFAULTS.replyEnabled;
-      updateReplyVisibility();
 
       emailInput.value = "";
+      bulletsInput.value = "";
       replyEmailInput.value = "";
       outputPrompt.value = "";
 
@@ -660,9 +914,14 @@
 
       messageEl.textContent = "";
       hideCopyStatus();
+      closeTooltip();
 
       history = [];
       renderHistory();
+
+      inputMode = DEFAULTS.inputMode;
+      setInputMode(inputMode);
+      updateReplyVisibility();
 
       clearLocalStorageAll();
     }
@@ -671,7 +930,6 @@
 
     /* =====================================================
        HISTORY (last 5)
-       item shape: { id, ts, style, anon, hasContext, prompt }
     ===================================================== */
     function addToHistory(promptText, meta){
       const entry = {
@@ -680,12 +938,11 @@
         style: meta.style,
         anon: meta.anon,
         hasContext: meta.hasContext,
+        mode: meta.mode,
         prompt: promptText
       };
 
-      // newest first
       history.unshift(entry);
-      // keep max 5
       history = history.slice(0, 5);
 
       renderHistory();
@@ -747,10 +1004,15 @@
         chip4.className = "chip";
         chip4.textContent = "Kontext: " + (item.hasContext ? "ja" : "nein");
 
+        const chip5 = document.createElement("span");
+        chip5.className = "chip";
+        chip5.textContent = "Modus: " + labelMode(item.mode || "email");
+
         meta.appendChild(chip1);
         meta.appendChild(chip2);
         meta.appendChild(chip3);
         meta.appendChild(chip4);
+        meta.appendChild(chip5);
 
         const actions = document.createElement("div");
         actions.className = "history-actions";
@@ -794,32 +1056,18 @@
 
     /* =====================================================
        ANONYMIZATION
-       Implementiere anonymizeText(text, level)
-       Levels:
-         - minimal: Personen, Email, Telefon, IDs, IBAN/BIC/Konto, Geld, Jahreszahlen-Schutz
-         - standard: entspricht V4 (zusätzlich: Zahlen ab 4, Firmen, URLs, PLZ/Ort, Adresse, etc.)
-         - strict: zusätzlich: Domains ohne http, Dateinamen, Referenzen, aggressivere Adressmuster
-       Hinweis: lieber weniger false positives -> vorsichtig bei "Begriff in Anführungszeichen"
     ===================================================== */
     function anonymizeText(input, level){
       let text = input || "";
       const lvl = level || "standard";
 
-      /* -----------------------------------------------------
-         0) Jahreszahlen schützen (1900-2099), damit nicht [[ZAHL]]
-      ----------------------------------------------------- */
       text = text.replace(/\b(19|20)\d{2}\b/g, (m) => "§§JAHR_" + m + "§§");
 
-      /* -----------------------------------------------------
-         1) Personen (Anrede/Signatur) – wie V3/V4
-      ----------------------------------------------------- */
-      // 1A Begrüßung + Herr/Frau + Nachname
       text = text.replace(
         /\b(Moin|Servus|Hallo|Hi|Hey|Guten Tag|Guten Morgen|Guten Abend|Liebe|Lieber)\s+(Herr|Frau)\s+([A-ZÄÖÜ][a-zäöüß-]+)(,?)/g,
         (_, greeting, title, lastName, comma) => greeting + " " + title + " [[NACHNAME]]" + (comma || "")
       );
 
-      // 1B Begrüßung + Vorname (optional Nachname) – Herr/Frau ausgeschlossen
       text = text.replace(
         /\b(Moin|Servus|Hallo|Hi|Hey|Guten Tag|Guten Morgen|Guten Abend|Liebe|Lieber)\s+(?!Herr\b|Frau\b)([A-ZÄÖÜ][a-zäöüß-]+)(?:\s+([A-ZÄÖÜ][a-zäöüß-]+))?(,?)/g,
         (_, greeting, first, last, comma) => last
@@ -827,34 +1075,24 @@
           : greeting + " [[VORNAME]]" + (comma || "")
       );
 
-      // 1C Formelle Anreden
       text = text.replace(/\bSehr geehrter Herr\s+[A-ZÄÖÜ][a-zäöüß-]+\b/g, "Sehr geehrter Herr [[NACHNAME]]");
       text = text.replace(/\bSehr geehrte Frau\s+[A-ZÄÖÜ][a-zäöüß-]+\b/g, "Sehr geehrte Frau [[NACHNAME]]");
 
-      // 1D Kurzanreden im Fließtext
       text = text.replace(/\bHerr\s+[A-ZÄÖÜ][a-zäöüß-]+\b/g, "Herr [[NACHNAME]]");
       text = text.replace(/\bFrau\s+[A-ZÄÖÜ][a-zäöüß-]+\b/g, "Frau [[NACHNAME]]");
 
-      // 1E Signatur: Grußformel + Name nächste Zeile
       text = text.replace(
         /^(.*(?:Viele Grüße|Viele Grüsse|Beste Grüße|Beste Grüsse|Freundliche Grüße|Freundliche Grüsse|Mit freundlichen Grüßen|Mit freundlichen Gruessen|Herzliche Grüße|Herzliche Grüsse|Liebe Grüße|Liebe Gruesse|Grüße|Gruesse|VG|MfG)\s*)\r?\n\s*([A-ZÄÖÜ][a-zäöüß-]+)(?:\s+([A-ZÄÖÜ][a-zäöüß-]+))?\s*$/gmi,
         (_, closingLine, first, last) => last ? closingLine + "\n[[VORNAME]] [[NACHNAME]]" : closingLine + "\n[[PERSON]]"
       );
 
-      // 1F Signatur: Grußformel + Name gleiche Zeile
       text = text.replace(
         /\b(Viele Grüße|Viele Grüsse|Beste Grüße|Beste Grüsse|Freundliche Grüße|Freundliche Grüsse|Mit freundlichen Grüßen|Mit freundlichen Gruessen|Herzliche Grüße|Herzliche Grüsse|Liebe Grüße|Liebe Gruesse|Grüße|Gruesse|VG|MfG)\s+([A-ZÄÖÜ][a-zäöüß-]+)(?:\s+([A-ZÄÖÜ][a-zäöüß-]+))?\b/g,
         (_, closing, first, last) => last ? closing + " [[VORNAME]] [[NACHNAME]]" : closing + " [[PERSON]]"
       );
 
-      /* -----------------------------------------------------
-         2) E-Mail / Telefon / IDs / Geld / IBAN/BIC/Konto
-         -> Diese sind in ALLEN Levels enthalten (Minimal/Standard/Streng)
-      ----------------------------------------------------- */
-      // E-Mail
       text = text.replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[[EMAIL]]");
 
-      // Telefon (mind. 7 Ziffern)
       text = text.replace(
         /\b(?:\+?\d{1,3}[\s\-\/]?)?(?:\(?\d{2,5}\)?[\s\-\/]?){1,3}\d{3,8}\b/g,
         (match) => {
@@ -863,12 +1101,10 @@
         }
       );
 
-      // IDs / Ticket / Vorgang / Case + Kunden-/Projektnummer
       text = text.replace(/Kundennummer\s*[:\-]?\s*[A-Z0-9\-]+/gi, "Kundennummer [[KUNDENNUMMER]]");
       text = text.replace(/Projektnummer\s*[:\-]?\s*[A-Z0-9\-]+/gi, "Projektnummer [[PROJEKTNUMMER]]");
       text = text.replace(/\b(ID|Ticket|Vorgang|Case)\s*[:#]?\s*[A-Z0-9\-]{4,}\b/gi, "[[ID]]");
 
-      // Geldbeträge
       const numberMoney = "\\d{1,3}(?:[\\.\\s]\\d{3})*(?:,\\d+)?|\\d+(?:,\\d+)?";
       const moneyRegex = new RegExp(
         "(?:€\\s*(?:" + numberMoney + ")|(?:" + numberMoney + ")\\s*€|\\b(?:EUR|Euro)\\b\\s*(?:" + numberMoney + ")|(?:" + numberMoney + ")\\s*\\b(?:EUR|Euro)\\b)",
@@ -876,71 +1112,52 @@
       );
       text = text.replace(moneyRegex, "[[BETRAG]]");
 
-      // IBAN (sehr grob, praxisnah)
       text = text.replace(/\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}\s?[A-Z0-9]{0,4}\b/g, (match) => {
         const compact = match.replace(/\s+/g, "");
         if (compact.length < 15 || compact.length > 34) return match;
         return "[[IBAN]]";
       });
 
-      // BIC / SWIFT
       text = text.replace(/\b[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?\b/g, "[[BIC]]");
 
-      // Kontonummer / Bankverbindung
       text = text.replace(/\b(Kontonummer|Konto-Nr\.?|Kto\.?-?Nr\.?)\s*[:\-]?\s*\d{4,20}\b/gi, "$1 [[KONTO]]");
       text = text.replace(/\b(Bankverbindung|Bankkonto)\s*[:\-]?\s*[A-Z0-9\s\-\/]{6,}\b/gi, "[[KONTODATEN]]");
 
-      /* -----------------------------------------------------
-         MINIMAL: stoppt hier (außer Jahres-restore am Ende)
-         -> keine Firmen, keine Zahlen, keine Adresse/PLZ/URL
-      ----------------------------------------------------- */
       if(lvl === "minimal"){
         text = text.replace(/§§JAHR_(\d{4})§§/g, "$1");
         return text;
       }
 
-      /* -----------------------------------------------------
-         3) Standard (V4) – Firmen, Zahlen>=4, URLs mit http/www, PLZ/Ort, Adresse
-      ----------------------------------------------------- */
-      // Firmen / Rechtsformen
       const legalForms =
         "(GmbH\\s*&\\s*Co\\.\\s*KG|GmbH\\s*Co\\.\\s*KG|GmbH|UG\\s*\\(haftungsbeschränkt\\)|UG|AG|KG|OHG|GbR|Gbr|e\\.K\\.|e\\.V\\.|SE|Ltd\\.|Inc\\.)";
 
-      // "Firma XYZ"
       text = text.replace(/\bFirma\s+[A-ZÄÖÜ][A-Za-zäöüß0-9&.\- ]+\b/g, "Firma [[FIRMA]]");
 
-      // "bei/von/an/..." + "XYZ GmbH"
       const companyAfterWord = new RegExp(
         "\\b(bei|von|an|mit|für|gegenüber|zum|zur)\\s+([A-ZÄÖÜ][A-Za-zäöüß0-9&.\\- ]{1,60}\\s+" + legalForms + ")\\b",
         "g"
       );
       text = text.replace(companyAfterWord, (_, preposition) => preposition + " [[FIRMA]]");
 
-      // Kunde/Kundin + Firma
       const customerCompany = new RegExp(
         "\\b(unser\\s+Kunde|unsere\\s+Kundin|Kunde|Kundin)\\s+([A-ZÄÖÜ][A-Za-zäöüß0-9&.\\- ]{1,60}\\s+" + legalForms + ")\\b",
         "gi"
       );
       text = text.replace(customerCompany, (_, prefix) => prefix + " [[UNTERNEHMEN]]");
 
-      // generisch: "XYZ GmbH"
       const companyWithForm = new RegExp(
         "\\b([A-ZÄÖÜ][A-Za-zäöüß0-9&.\\- ]{1,60}\\s+" + legalForms + ")\\b",
         "g"
       );
       text = text.replace(companyWithForm, "[[FIRMA]]");
 
-      // Zahlen ab 4 Stellen
       text = text.replace(/\b\d{4,}\b/g, "[[ZAHL]]");
 
-      // URLs (nur eindeutig: http(s) / www)
       text = text.replace(/\bhttps?:\/\/[^\s)]+/gi, "[[URL]]");
       text = text.replace(/\bwww\.[^\s)]+/gi, "[[URL]]");
 
-      // PLZ + Ort (deutsch, 5-stellig)
       text = text.replace(/\b\d{5}\s+[A-ZÄÖÜ][A-Za-zÄÖÜäöüß\-]+(?:\s+[A-ZÄÖÜ][A-Za-zÄÖÜäöüß\-]+){0,2}\b/g, "[[PLZ_ORT]]");
 
-      // Straße + Hausnummer (moderate Standard-Regel)
       const streetTypes = "(straße|str\\.|weg|allee|platz|ring|gasse|damm|ufer|chaussee|steig|pfad|promenade|markt|hain|berg|hang)";
       text = text.replace(
         new RegExp(
@@ -950,47 +1167,17 @@
         "[[ADRESSE]]"
       );
 
-      /* -----------------------------------------------------
-         4) Streng: zusätzlich zu Standard
-         - URLs/Domains IMMER ersetzen (auch ohne http/www)
-         - Dateinamen (Angebot_123.pdf) -> [[DATEI]]
-         - Referenzen (ABC-1234, PO-123456, RE-2025-000123) -> [[REFERENZ]]
-         - aggressivere Hausnummern/Adressmuster
-         - optional: Begriffe in Anführungszeichen -> [[BEGRIFF]] (sehr vorsichtig)
-      ----------------------------------------------------- */
       if(lvl === "strict"){
-        // 4A) Domains ohne http/www (praxisnah, eher konservativ)
-        // Ersetzt z.B. example.com, firma.de, sub.domain.co.uk
-        // WICHTIG: Vermeidet einfache "a.b" über Mindestlänge & TLD 2-24
         text = text.replace(/\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,24})\b/gi, "[[URL]]");
-
-        // 4B) Dateinamen/Anhänge (PDF, DOCX, XLSX, PNG, JPG, ZIP, etc.)
-        // z.B. Angebot_123.pdf, Rechnung-2025-01.xlsx
         text = text.replace(/\b[\wÄÖÜäöüß][\wÄÖÜäöüß\- ]{0,60}\.(pdf|docx?|xlsx?|pptx?|png|jpe?g|gif|zip|rar|7z|csv|txt)\b/gi, "[[DATEI]]");
-
-        // 4C) Referenzen / interne Kürzel
-        // Beispiele:
-        // - ABC-1234 (mind. 2 Buchstaben + "-" + mind. 3 Ziffern)
-        // - PO-123456
-        // - RE-2025-000123
-        // - INV_12345 (optional Unterstrich)
         text = text.replace(/\b[A-Z]{2,10}[_-]\d{3,}\b/g, "[[REFERENZ]]");
-        text = text.replace(/\b[A-Z]{2,10}-\d{2,4}-\d{3,}\b/g, "[[REFERENZ]]"); // z.B. RE-2025-000123
-
-        // 4D) Aggressivere Adresse: "Nr. 12", "Hausnr 5", "Hausnummer 8"
+        text = text.replace(/\b[A-Z]{2,10}-\d{2,4}-\d{3,}\b/g, "[[REFERENZ]]");
         text = text.replace(/\b(Hausnummer|Hausnr\.?|Hnr\.?|Nr\.?)\s*\d{1,4}[a-zA-Z]?\b/gi, "$1 [[ZAHL]]");
 
-        // 4E) Optional: "Codename" in Anführungszeichen -> [[BEGRIFF]]
-        // Nur wenn es wie ein eindeutiger Projekt-/Produktbegriff aussieht:
-        // - mind. 3 Zeichen
-        // - enthält mindestens einen Großbuchstaben ODER Ziffer (typisch für Codenames)
-        // - vermeidet sehr kurze/alltägliche Wörter
         text = text.replace(/"([^"\n]{3,40})"/g, (full, inner) => {
           const trimmed = inner.trim();
           if(!trimmed) return full;
-          // "Sichererkennung": mind. ein Digit oder ein Camel/Uppercase im Wort
           const looksLikeCode = /[0-9]/.test(trimmed) || /[A-ZÄÖÜ]/.test(trimmed);
-          // Vermeide Sätze / zu viele Leerzeichen
           const tooManySpaces = (trimmed.split(/\s+/).length > 4);
           if(looksLikeCode && !tooManySpaces){
             return "\"[[BEGRIFF]]\"";
@@ -999,29 +1186,24 @@
         });
       }
 
-      /* -----------------------------------------------------
-         9) Jahreszahlen wiederherstellen
-      ----------------------------------------------------- */
       text = text.replace(/§§JAHR_(\d{4})§§/g, "$1");
       return text;
     }
 
     /* =====================================================
        PREVIEW (Anonymisierung-Vorschau)
-       - Aktualisiert beim Tippen (debounced)
-       - Und beim Generieren garantiert
     ===================================================== */
     function updatePreview(){
       const lvl = anonSelect.value;
-      const orig = emailInput.value || "";
-      const ctx  = replyEmailInput.value || "";
       const useCtx = replyToggle.checked;
 
-      // Nur sinnvoll, wenn überhaupt etwas drin ist
-      if(orig.trim().length === 0){
+      const srcText = (inputMode === "bullets") ? (bulletsInput.value || "") : (emailInput.value || "");
+      const ctx  = replyEmailInput.value || "";
+
+      if(srcText.trim().length === 0){
         previewOriginal.value = "";
       }else{
-        previewOriginal.value = anonymizeText(orig, lvl);
+        previewOriginal.value = anonymizeText(srcText, lvl);
       }
 
       if(useCtx){
@@ -1035,18 +1217,10 @@
 
     /* =====================================================
        PROMPT BUILD
-       - Immer Deutsch
-       - Immer: Betreff + Nachrichtentext
-       - Teams: kurz, keine Schlussfloskeln, aber kurze Begrüßung (nicht zu förmlich)
     ===================================================== */
-    function buildPrompt(anonymOriginal, anonymContext, styleMode){
-      const baseRules =
-`Überarbeite die folgende Nachricht sprachlich, stilistisch und orthografisch.
-
-Vorgaben (immer strikt einhalten):
-- Verbessere Rechtschreibung und Grammatik
-- Optimiere Stil und Lesbarkeit
-- Behalte den inhaltlichen Sinn vollständig bei
+    function buildPrompt(anonymInput, anonymContext, styleMode, mode){
+      const placeholderRules =
+`Vorgaben (immer strikt einhalten):
 - Nutze alle Platzhalter (z. B. [[VORNAME]], [[NACHNAME]], [[PERSON]], [[FIRMA]], [[UNTERNEHMEN]], [[BETRAG]], [[ZAHL]], [[TELEFON]], [[EMAIL]], [[KUNDENNUMMER]], [[PROJEKTNUMMER]], [[ID]], [[ADRESSE]], [[PLZ_ORT]], [[IBAN]], [[BIC]], [[KONTO]], [[KONTODATEN]], [[URL]], [[DATEI]], [[REFERENZ]], [[BEGRIFF]]) unverändert
 - Ersetze keine Platzhalter durch eigene Namen oder Daten
 - Erfinde keine Fakten, Daten, Nummern oder Details
@@ -1064,56 +1238,100 @@ Ton / Stil:
 - Keine klassischen Floskeln oder formellen E-Mail-Schlusssätze wie „Viele Grüße“, „Mit freundlichen Grüßen“ usw.
 - Nutze aber eine kurze, lockere Begrüßung passend zum Kontext, z. B. „Hallo [[VORNAME]]“, „Hi [[VORNAME]]“ oder „Guten Tag [[VORNAME]]“ (oder [[NACHNAME]] wenn das besser passt)
 - Keine übermäßig formelle Anrede wie „Sehr geehrte Damen und Herren“
-- Du/Sie am Kontext orientieren (falls Kontext vorhanden). Wenn unklar, entscheide dich passend zum Entwurf.`;
+- Du/Sie am Kontext orientieren (falls Kontext vorhanden). Wenn unklar, entscheide dich passend zum Entwurf.
+- Abschluss: sehr kurz, z. B. „VG [[VORNAME]]“ oder „VG [[PERSON]]“`;
       }else{
         styleRules =
 `
 Ton / Stil:
 - Professionell, klar und direkt (E-Mail extern & intern)
-- Saubere E-Mail-Struktur (Anrede + Text + Grußformel + Signatur), sofern im Entwurf sinnvoll
-- Du/Sie soll sich am Entwurf und/oder Kontext orientieren; wenn unklar, lieber „Sie“.`;
+- Saubere E-Mail-Struktur (Anrede + Absätze + Grußformel + Signatur)
+- Du/Sie soll sich am Entwurf und/oder Kontext orientieren; wenn unklar, lieber „Sie“.
+- Standard-Struktur (wenn kein Kontext dagegen spricht):
+  - Anrede: „Guten Tag [[NACHNAME]],“ (oder [[VORNAME]] wenn passend)
+  - Abschluss: „Mit freundlichem Gruß“ + Name (z. B. [[VORNAME]] [[NACHNAME]] oder [[PERSON]])`;
       }
 
-      if(anonymContext && anonymContext.trim().length > 0){
-        return `${baseRules}${styleRules}
+      if(mode === "email"){
+        const baseRules =
+`Überarbeite die folgende Nachricht sprachlich, stilistisch und orthografisch.
+
+${placeholderRules}
+- Verbessere Rechtschreibung und Grammatik
+- Optimiere Stil und Lesbarkeit
+- Behalte den inhaltlichen Sinn vollständig bei`;
+
+        if(anonymContext && anonymContext.trim().length > 0){
+          return `${baseRules}${styleRules}
 
 Kontext-E-Mail:
 ${anonymContext}
 
 Mein Entwurf:
-${anonymOriginal}
+${anonymInput}
 
 Wichtig:
 - Formuliere eine passende Antwort auf die Kontext-E-Mail.
 - Richte Tonalität (Du/Sie, Stil, Wortwahl) am Kontext aus.
 - Behalte den Inhalt meines Entwurfs bei, aber mache ihn logisch stimmig als Antwort.
 - Wenn offensichtlich etwas Kleines fehlt (z. B. kurzer Bezug), darfst du minimal glätten – aber keine neuen Fakten erfinden.`;
-      }
+        }
 
-      return `${baseRules}${styleRules}
+        return `${baseRules}${styleRules}
 
 Mein Entwurf:
-${anonymOriginal}`;
+${anonymInput}`;
+      }
+
+      const baseBullets =
+`Erstelle aus den folgenden Stichpunkten eine stimmige, vollständige Nachricht.
+
+${placeholderRules}
+- Formuliere natürlich, logisch und gut lesbar
+- Strukturiere die Inhalte in sinnvollen Abschnitten
+- Ergänze nur verbindende Sätze, keine neuen Fakten
+- Falls Infos für eine korrekte Formulierung fehlen, formuliere neutral (ohne Details zu erfinden)`;
+
+      if(anonymContext && anonymContext.trim().length > 0){
+        return `${baseBullets}${styleRules}
+
+Kontext-E-Mail:
+${anonymContext}
+
+Stichpunkte:
+${anonymInput}
+
+Wichtig:
+- Schreibe eine passende Antwort auf die Kontext-E-Mail.
+- Verwende die Stichpunkte als Inhalt/Leitplanken.
+- Tonalität (Du/Sie, Stil, Wortwahl) am Kontext ausrichten.
+- Ergänze/überarbeite so, dass es wie eine fertige Nachricht klingt – aber ohne neue Fakten.`;
+      }
+
+      return `${baseBullets}${styleRules}
+
+Stichpunkte:
+${anonymInput}
+
+Wichtig:
+- Bitte überarbeite/ergänze nur so weit, dass es als fertige Nachricht funktioniert (ohne neue Fakten).`;
     }
 
     /* =====================================================
        GENERATE (Button + Shortcut)
-       - anonymisiert je nach Level
-       - aktualisiert Preview
-       - setzt Output
-       - kopiert
-       - schreibt in History (max 5)
     ===================================================== */
     async function generatePromptAndCopy(){
       hideCopyStatus();
 
-      const rawOriginal = emailInput.value || "";
-      const rawContext  = replyEmailInput.value || "";
       const useReply    = replyToggle.checked;
+      const rawContext  = replyEmailInput.value || "";
+      const rawInput = (inputMode === "bullets") ? (bulletsInput.value || "") : (emailInput.value || "");
 
-      if(rawOriginal.trim().length === 0){
+      if(rawInput.trim().length === 0){
         outputPrompt.value = "";
-        showMessage("⚠️ Bitte zuerst eine E-Mail (Original) einfügen", 3500);
+        showMessage(inputMode === "bullets"
+          ? "⚠️ Bitte zuerst Stichpunkte einfügen"
+          : "⚠️ Bitte zuerst eine E-Mail (Original) einfügen", 3500);
         updatePreview();
         return;
       }
@@ -1121,14 +1339,12 @@ ${anonymOriginal}`;
       const lvl = anonSelect.value;
       const styleMode = styleSelect.value;
 
-      const anonymOriginal = anonymizeText(rawOriginal, lvl);
+      const anonymInput    = anonymizeText(rawInput, lvl);
       const anonymContext  = (useReply && rawContext.trim().length > 0) ? anonymizeText(rawContext, lvl) : "";
 
-      // Preview aktualisieren (garantiert beim Generieren)
       updatePreview();
 
-      const prompt = buildPrompt(anonymOriginal, anonymContext, styleMode);
-
+      const prompt = buildPrompt(anonymInput, anonymContext, styleMode, inputMode);
       outputPrompt.value = prompt;
 
       const ok = await copyToClipboard(prompt);
@@ -1136,12 +1352,12 @@ ${anonymOriginal}`;
         showMessage("✅ Prompt wurde kopiert", 2000);
         showCopyStatus(4500);
 
-        // History-Meta
         const meta = {
           ts: formatTimestamp(new Date()),
           style: styleMode,
           anon: lvl,
-          hasContext: !!(useReply && rawContext.trim().length > 0)
+          hasContext: !!(useReply && rawContext.trim().length > 0),
+          mode: inputMode
         };
 
         addToHistory(prompt, meta);
@@ -1154,12 +1370,7 @@ ${anonymOriginal}`;
 
     generateBtn.addEventListener("click", generatePromptAndCopy);
 
-    /* =====================================================
-       KEYBOARD SHORTCUT: Ctrl + Enter
-       - funktioniert auch wenn Cursor in Textareas ist
-    ===================================================== */
     document.addEventListener("keydown", (e) => {
-      // Strg + Enter
       if(e.ctrlKey && e.key === "Enter"){
         e.preventDefault();
         generatePromptAndCopy();
@@ -1184,14 +1395,16 @@ ${anonymOriginal}`;
       schedulePreviewUpdate();
     });
 
+    bulletsInput.addEventListener("input", () => {
+      scheduleSaveState();
+      schedulePreviewUpdate();
+    });
+
     replyEmailInput.addEventListener("input", () => {
       scheduleSaveState();
       schedulePreviewUpdate();
     });
 
-    /* =====================================================
-       Output changes (optional) – meist durch Generieren, aber falls du manuell kopierst
-    ===================================================== */
     outputPrompt.addEventListener("input", () => {
       scheduleSaveState();
     });
@@ -1200,12 +1413,11 @@ ${anonymOriginal}`;
        INIT
     ===================================================== */
     (function init(){
-      // Default selections
       styleSelect.value = DEFAULTS.style;
       anonSelect.value  = DEFAULTS.anonLevel;
       replyToggle.checked = DEFAULTS.replyEnabled;
+      inputMode = DEFAULTS.inputMode;
 
-      // Attempt load from storage
       loadState();
       updateReplyVisibility();
       renderHistory();
